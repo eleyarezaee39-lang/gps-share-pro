@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#09090d">
+  <title>GPS SHARE PRO</title>
+  <style>
+    :root{color-scheme:dark;--bg:#09090d;--panel:#14141b;--red:#ff334f;--muted:#a6a6b3;--line:#292933}
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 0%,#30101a 0%,var(--bg) 48%);color:#f7f7fb;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;justify-content:center;padding:24px 15px}
+    main{width:min(100%,480px)}
+    .brand{display:flex;align-items:center;gap:12px;margin:12px 0 28px}
+    .logo{width:48px;height:48px;border-radius:15px;background:linear-gradient(145deg,#ff5268,#a90022);display:grid;place-items:center;font-size:25px;box-shadow:0 8px 28px #ff334f44}
+    h1{font-size:21px;letter-spacing:1.5px;margin:0;font-weight:850}
+    .sub{font-size:12px;color:var(--muted);margin-top:4px}
+    .card{background:linear-gradient(160deg,#191920,#111117);border:1px solid var(--line);border-radius:22px;padding:22px;box-shadow:0 18px 55px #0007}
+    .eyebrow{font-size:11px;color:#ff7184;letter-spacing:1.8px;font-weight:800}
+    h2{font-size:23px;margin:8px 0 9px}
+    p{color:var(--muted);font-size:14px;line-height:1.9;margin:0 0 18px}
+    .permission{background:#21151a;border:1px solid #53212d;border-radius:14px;padding:13px;font-size:12px;line-height:1.8;color:#ffdce1;margin:18px 0}
+    button{width:100%;border:0;border-radius:14px;padding:15px 16px;font-size:15px;font-weight:800;cursor:pointer}
+    button:disabled{opacity:.55;cursor:wait}
+    .primary{background:linear-gradient(100deg,#ff435d,#d51035);color:white;box-shadow:0 8px 25px #e51b3d40}
+    .secondary{background:#24242e;color:#fff;border:1px solid #3a3a47;margin-top:10px}
+    .result{display:none;margin-top:18px;padding-top:18px;border-top:1px solid var(--line)}
+    .status{font-size:13px;color:#c9c9d2;margin-bottom:12px}
+    .coords{font:12px ui-monospace,monospace;direction:ltr;text-align:left;background:#0b0b10;padding:12px;border-radius:10px;overflow-wrap:anywhere;color:#f2a0ad}
+    .maplink{display:block;text-align:center;text-decoration:none;background:#24242e;color:#fff;padding:13px;border-radius:12px;margin-top:10px;font-weight:700;font-size:13px}
+    .small{font-size:11px;color:#8f8f9c;line-height:1.8;margin-top:17px}
+    .error{color:#ff8797}
+    footer{text-align:center;color:#696976;font-size:11px;margin:18px 0}
+  </style>
+</head>
+<body>
+<main>
+  <div class="brand">
+    <div class="logo">⌖</div>
+    <div><h1>GPS SHARE PRO</h1><div class="sub">اشتراک‌گذاری ساده و امن موقعیت</div></div>
+  </div>
+  <section class="card">
+    <div class="eyebrow">LOCATION SHARING</div>
+    <h2>موقعیتت را به اشتراک بگذار</h2>
+    <p>با زدن دکمه زیر، مرورگر از خودت اجازه دسترسی به موقعیت مکانی می‌گیرد. بعد از تأیید، لینک نقشه ساخته می‌شود تا خودت آن را برای فرد موردنظرت بفرستی.</p>
+    <div class="permission">🔒 موقعیت فقط پس از تأیید خودت دریافت می‌شود. این صفحه موقعیت را در پس‌زمینه ردیابی یا برای کسی ارسال نمی‌کند.</div>
+    <button class="primary" id="locate">دریافت موقعیت من</button>
+    <div class="result" id="result">
+      <div class="status" id="status">موقعیت دریافت شد.</div>
+      <div class="coords" id="coords"></div>
+      <a class="maplink" id="map" href="#" target="_blank" rel="noopener">نمایش موقعیت روی نقشه</a>
+      <button class="primary" id="share">اشتراک‌گذاری لینک موقعیت</button>
+      <button class="secondary" id="copy">کپی لینک نقشه</button>
+    </div>
+    <div class="small">نکته: برای کارکرد GPS، این صفحه باید از طریق یک نشانی امن HTTPS باز شود و سرویس مکان‌یابی گوشی روشن باشد. لینک ساخته‌شده، موقعیت همان لحظه را نشان می‌دهد؛ موقعیت زنده نیست.</div>
+  </section>
+  <footer>GPS SHARE PRO · اشتراک‌گذاری با رضایت صاحب دستگاه</footer>
+</main>
+<script>
+(() => {
+  const locate = document.getElementById('locate');
+  const result = document.getElementById('result');
+  const status = document.getElementById('status');
+  const coords = document.getElementById('coords');
+  const map = document.getElementById('map');
+  const share = document.getElementById('share');
+  const copy = document.getElementById('copy');
+  let shareUrl = '';
+
+  locate.addEventListener('click', () => {
+    if (!('geolocation' in navigator)) {
+      status.textContent = 'مرورگر شما از GPS پشتیبانی نمی‌کند.';
+      status.className = 'status error';
+      result.style.display = 'block';
+      return;
+    }
+    locate.disabled = true;
+    locate.textContent = 'در انتظار اجازه و دریافت موقعیت…';
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        const lat = position.coords.latitude;
+        const lon = position.coords.longitude;
+        shareUrl = `https://www.google.com/maps?q=${lat},${lon}`;
+        coords.textContent = `LAT: ${lat.toFixed(6)}\nLON: ${lon.toFixed(6)}\nACCURACY: ±${Math.round(position.coords.accuracy)} m`;
+        map.href = shareUrl;
+        status.textContent = 'موقعیت با اجازه شما دریافت شد.';
+        status.className = 'status';
+        result.style.display = 'block';
+        locate.disabled = false;
+        locate.textContent = 'دریافت دوباره موقعیت';
+      },
+      (error) => {
+        const messages = {
+          1: 'اجازه دسترسی به موقعیت داده نشد. اگر خواستی، مجوز Location را در تنظیمات مرورگر فعال کن.',
+          2: 'موقعیت فعلاً در دسترس نیست. GPS و اینترنت گوشی را بررسی کن.',
+          3: 'دریافت موقعیت بیش از حد طول کشید؛ دوباره تلاش کن.'
+        };
+        status.textContent = messages[error.code] || 'دریافت موقعیت ناموفق بود.';
+        status.className = 'status error';
+        result.style.display = 'block';
+        locate.disabled = false;
+        locate.textContent = 'تلاش دوباره';
+      },
+      { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 }
+    );
+  });
+
+  share.addEventListener('click', async () => {
+    if (!shareUrl) return;
+    const data = { title: 'موقعیت مکانی من', text: 'این موقعیتی است که خودم برایت به اشتراک گذاشته‌ام:', url: shareUrl };
+    if (navigator.share) {
+      try { await navigator.share(data); } catch (e) { /* user cancelled */ }
+    } else {
+      await copyLink();
+    }
+  });
+
+  async function copyLink() {
+    if (!shareUrl) return;
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      copy.textContent = 'لینک کپی شد ✓';
+    } catch (e) {
+      window.prompt('لینک را کپی کن:', shareUrl);
+    }
+  }
+  copy.addEventListener('click', copyLink);
+})();
+</script>
+</body>
+</html>
